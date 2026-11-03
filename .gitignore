@@ -8,3 +8,6 @@ backend/db.sqlite3
 .vscode/
 .idea/
 node_modules/
+
+# Editor history and backups
+.history/
