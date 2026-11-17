@@ -16,14 +16,26 @@
                 <a href="{% url 'core:about' %}" {% if request.resolver_match.url_name == 'about' %}aria-current="page"{% endif %}>About</a>
                 <a href="{% url 'core:contact' %}" {% if request.resolver_match.url_name == 'contact' %}aria-current="page"{% endif %}>Contact</a>
                 <a href="{% url 'core:workflow' %}" {% if request.resolver_match.url_name == 'workflow' %}aria-current="page"{% endif %}>Workflow</a>
+                {% if user.is_authenticated %}
+                <a href="{% url 'requests:list' %}">Requests</a>
+                <form method="post" action="{% url 'logout' %}" class="nav-form">
+                    {% csrf_token %} <button type="submit">Sign out</button>
+                </form>
+                {% else %}
+                <a href="{% url 'login' %}">Sign in</a>
+                {% endif %}
             </nav>
         </div>
     </header>
     <main class="container">
-        {% block content %}{% endblock %}
+        {% if messages %}
+        <div class="messages" aria-live="polite">
+            {% for message in messages %}
+            <p class="message {{ message.tags }}">{{ message }}</p>
+            {% endfor %}
+        </div>
+        {% endif %}
+        {% block content %} {% endblock %}
     </main>
-    <footer class="site-footer">
-        <div class="container">VUA-SEN305 practical project</div>
-    </footer>
 </body>
 </html>
