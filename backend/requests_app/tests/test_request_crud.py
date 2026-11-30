@@ -3,7 +3,22 @@ from django.test import TestCase
 from django.urls import reverse
 from requests_app.models import Category, ServiceRequest, WorkOrder
 
+
 class ServiceRequestCrudTests(TestCase):
+    def setUp(self):
+        User = get_user_model()
+        self.owner = User.objects.create_user("owner", password="pass12345")
+        self.other = User.objects.create_user("other", password="pass12345")
+        self.category = Category.objects.create(name="Facilities")
+        self.item = ServiceRequest.objects.create(
+            requester=self.owner,
+            category=self.category,
+            title="Projector does not display",
+            description="The projector reports no HDMI signal.",
+            location="Room B12",
+            priority=2,
+        )
+
     def test_non_staff_assignment_forbidden(self):
         self.client.force_login(self.owner)
         response = self.client.post(reverse("requests:assign", args=[self.item.id]), {
@@ -16,28 +31,14 @@ class ServiceRequestCrudTests(TestCase):
         User = get_user_model()
         staff_user = User.objects.create_user("tech_staff", password="pass12345", is_staff=True)
         self.client.force_login(staff_user)
-        
+
         response = self.client.post(reverse("requests:assign", args=[self.item.id]), {
             "technician": staff_user.id
         })
         self.assertEqual(response.status_code, 302)
         self.item.refresh_from_db()
-        self.assertEqual(self.item.status, "ASSIGNED")
+        self.assertEqual(self.item.status, ServiceRequest.Status.ASSIGNED)
         self.assertTrue(WorkOrder.objects.filter(service_request=self.item, technician=staff_user).exists())
-
-    def setUp(self):
-        User = get_user_model()
-        self.owner = User.objects.create_user("owner", password="pass12345")
-        self.other = User.objects.create_user("other", password="pass12345")
-        self.category = Category.objects.create(name="Facilities")
-        self.item = ServiceRequest.objects.create(
-            requester=self.owner,
-            category=self.category,
-            title="Projector does not display",
-            description="The projector reports no HDMI signal.",
-            location="Room B12",
-            priority="MEDIUM",
-        )
 
     def test_list_requires_login(self):
         response = self.client.get(reverse("requests:list"))
@@ -62,7 +63,7 @@ class ServiceRequestCrudTests(TestCase):
             "title": "Air conditioner leaks water",
             "description": "Water drips near the laboratory entrance.",
             "location": "Software Laboratory",
-            "priority": "HIGH",
+            "priority": 3,
         })
         self.assertEqual(response.status_code, 302)
         self.assertTrue(ServiceRequest.objects.filter(
@@ -77,10 +78,8 @@ class ServiceRequestCrudTests(TestCase):
             "title": "Short",
             "description": "",
             "location": "",
-            "priority": "HIGH",
+            "priority": 3,
         })
         self.assertEqual(response.status_code, 200)
         self.assertEqual(ServiceRequest.objects.count(), before)
         self.assertContains(response, "Use at least 8 characters.")
-
-    

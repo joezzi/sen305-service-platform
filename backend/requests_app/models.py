@@ -62,7 +62,6 @@ class ServiceRequest(models.Model):
 
     def clean(self):
         super().clean()
-        # Part N - Task 2: Validate that RESOLVED or CLOSED requests have resolved_at and a resolution summary
         if self.status in [self.Status.RESOLVED, self.Status.CLOSED]:
             if not self.resolved_at:
                 raise ValidationError({"resolved_at": "Resolved or closed requests require a resolution timestamp."})

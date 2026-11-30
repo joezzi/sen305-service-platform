@@ -2,13 +2,10 @@ from django.db.models import Count, Q
 from .models import ServiceRequest
 
 def service_request_list(*, user):
-    queryset = (
-        ServiceRequest.objects
-        .select_related("requester", "category")
-        .annotate(comment_count=Count("comments"))
-        .order_by("-created_at")
-    )
-    return queryset if user.is_staff else queryset.filter(requester=user)
+    qs = ServiceRequest.objects.select_related("requester", "category")
+    if user.is_staff:
+        return qs
+    return qs.filter(requester=user)
 
 def service_request_filter(*, user, status="", query=""):
     queryset = service_request_list(user=user)

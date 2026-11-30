@@ -31,11 +31,12 @@ def service_request_update(*, item, actor, category, title, description, locatio
     return locked
 
 @transaction.atomic
-def comment_create(*, item, author, body):
+def comment_create(*, item, author, body, is_internal=False):
     comment = Comment(
         service_request=item,
         author=author,
         body=body,
+        is_internal=is_internal,
     )
     comment.full_clean()
     comment.save()
@@ -57,7 +58,7 @@ def service_request_assign(*, item, technician, actor):
     return work_order
 
 @transaction.atomic
-def service_request_resolve(*, item, actor, work_notes):
+def service_request_resolve(*, item, actor, resolution_summary):
     locked = ServiceRequest.objects.select_for_update().get(id=item.id)
     try:
         work_order = WorkOrder.objects.select_for_update().get(service_request=locked)
@@ -65,13 +66,15 @@ def service_request_resolve(*, item, actor, work_notes):
         raise ValidationError("Assign a technician before resolving.") from exc
     if actor != work_order.technician and not actor.is_staff:
         raise PermissionDenied("Only the assigned technician or staff may resolve.")
+    cleaned_summary = resolution_summary.strip()
     now = timezone.now()
-    work_order.work_notes = work_notes.strip()
+    work_order.work_notes = cleaned_summary
     work_order.completed_at = now
     work_order.full_clean()
     work_order.save(update_fields=["work_notes", "completed_at"])
     locked.status = ServiceRequest.Status.RESOLVED
+    locked.resolution_summary = cleaned_summary
     locked.resolved_at = now
     locked.full_clean()
-    locked.save(update_fields=["status", "resolved_at", "updated_at"])
+    locked.save(update_fields=["status", "resolution_summary", "resolved_at", "updated_at"])
     return locked
